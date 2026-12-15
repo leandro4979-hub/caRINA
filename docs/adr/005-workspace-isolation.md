@@ -17,7 +17,8 @@ Add an immutable `WorkspaceRegistrySnapshot` and a fail-closed
 `WorkspaceRouter` to `CARINAApprovalBoundary`, mirroring the existing
 `CapabilityRegistrySnapshot` and `SofaCapabilityCatalog` patterns.
 Definitions for Engineering, Apple, and Personal ship under snapshot
-ID `carina-workspaces-v1` as PROPOSED catalogs pending owner approval.
+ID `carina-workspaces-v1` as organizational catalogs approved by the
+owner on 2026-12-14; no source or execution access is granted.
 The router accepts only a skill and source registered in the named
 workspace, rejects unknown and empty identifiers, and rejects
 cross-workspace attempts with distinct errors instead of rerouting.
@@ -35,7 +36,23 @@ protection, idempotency, and verification remain authoritative, and
 impossible in v1, including legitimate cases, until a later
 integration routes it through the existing policy engine under a new
 ADR. Catalog changes require reviewed code and a new snapshot ID.
-Acceptance criterion 3 of issue #16 stays open until the owner
-approves the proposed catalogs, and `swift test --parallel` must pass
-in `CARINAApprovalBoundary` before merge. This decision does not grant
+Acceptance criterion 3 of issue #16 is satisfied by the owner's
+catalog approval, and `swift test --parallel` must pass in
+`CARINAApprovalBoundary` before merge. This decision does not grant
 action execution or waive owner security signoff.
+
+## Hardening addendum (2026-12-14)
+
+Registry construction rejects duplicate workspace IDs and ambiguous ownership
+within each skill/source namespace, rather than trapping or selecting an owner.
+Invalid canonical identifiers fail closed. An invalid built-in catalog produces
+an empty deny-all snapshot. Only the router constructs route values; encoding
+is evidence-only, and decoding is not supported. Errors do not disclose the
+other workspace's identity, although cross-workspace error categories reveal
+limited membership information.
+
+These changes intentionally alter the public snapshot initializer (now throwing)
+and route/error interfaces. No production caller existed in the reviewed
+revision. WS-001 remains a structural check: mandatory routing, durable session
+binding and replay/recovery require separate design approval. The existing
+authorization boundary remains unchanged.

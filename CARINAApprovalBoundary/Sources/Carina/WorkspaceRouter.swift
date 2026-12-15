@@ -21,14 +21,16 @@ public struct WorkspaceRouteRequest: Codable, Sendable, Equatable {
 /// The result carries identifiers only. It grants no execution
 /// permission, contains no approval, and cannot convert a `DENY` or
 /// `APPROVAL_REQUIRED` outcome into `ALLOW`. Any subsequent action must
-/// still pass the existing capability and approval boundary.
-public struct WorkspaceRoute: Codable, Sendable, Equatable {
+/// still pass the existing capability and approval boundary. Only the router
+/// can construct this value; it cannot be decoded. Encoding is for evidence,
+/// not a transferable validation proof. Re-route any external request.
+public struct WorkspaceRoute: Encodable, Sendable, Equatable {
     public let registrySnapshotID: String
     public let workspaceID: WorkspaceID
     public let skillID: String
     public let sourceID: String
 
-    public init(
+    fileprivate init(
         registrySnapshotID: String,
         workspaceID: WorkspaceID,
         skillID: String,
@@ -53,12 +55,10 @@ public enum WorkspaceRoutingError: Error, Sendable, Equatable {
     case unregisteredSource(workspaceID: String, sourceID: String)
     case crossWorkspaceSkill(
         skillID: String,
-        registeredWorkspaceID: String,
         requestedWorkspaceID: String
     )
     case crossWorkspaceSource(
         sourceID: String,
-        registeredWorkspaceID: String,
         requestedWorkspaceID: String
     )
 }
@@ -99,10 +99,9 @@ public struct WorkspaceRouter: Sendable {
         }
 
         guard workspace.skillIDs.contains(skillID) else {
-            if let owner = snapshot.workspace(containingSkill: skillID) {
+            if snapshot.workspace(containingSkill: skillID) != nil {
                 throw WorkspaceRoutingError.crossWorkspaceSkill(
                     skillID: skillID,
-                    registeredWorkspaceID: owner.id.rawValue,
                     requestedWorkspaceID: workspaceID
                 )
             }
@@ -113,10 +112,9 @@ public struct WorkspaceRouter: Sendable {
         }
 
         guard workspace.sourceIDs.contains(sourceID) else {
-            if let owner = snapshot.workspace(containingSource: sourceID) {
+            if snapshot.workspace(containingSource: sourceID) != nil {
                 throw WorkspaceRoutingError.crossWorkspaceSource(
                     sourceID: sourceID,
-                    registeredWorkspaceID: owner.id.rawValue,
                     requestedWorkspaceID: workspaceID
                 )
             }

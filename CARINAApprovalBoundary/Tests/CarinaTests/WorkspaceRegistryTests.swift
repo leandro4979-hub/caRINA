@@ -146,7 +146,6 @@ final class WorkspaceRegistryTests: XCTestCase {
                 error as? WorkspaceRoutingError,
                 .crossWorkspaceSkill(
                     skillID: "engineering.code-review",
-                    registeredWorkspaceID: "engineering",
                     requestedWorkspaceID: "personal"
                 )
             )
@@ -167,7 +166,6 @@ final class WorkspaceRegistryTests: XCTestCase {
                 error as? WorkspaceRoutingError,
                 .crossWorkspaceSource(
                     sourceID: "source.gmail",
-                    registeredWorkspaceID: "personal",
                     requestedWorkspaceID: "engineering"
                 )
             )

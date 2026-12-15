@@ -2,11 +2,10 @@
 
 ## Status
 
-Draft for WS-001 (issue #16). The workspace catalogs in this document
-are PROPOSED first-cut values pending owner approval. No approved
-architecture document defining these catalogs exists in the repository
-yet, so acceptance criterion 3 of issue #16 remains open until the
-owner approves or replaces them.
+WS-001 (issue #16). The owner approved the Engineering, Apple, and
+Personal organizational catalogs on 2026-12-14. This approval grants
+no source access, execution permission, or policy override.
+The hardened implementation remains staged pending review and merge authorization.
 
 ## Purpose
 
@@ -29,6 +28,15 @@ combined with an engineering skill by accident or by injected input.
   against a snapshot and returns a `WorkspaceRoute` carrying
   identifiers only, or throws a `WorkspaceRoutingError`.
 
+## Registry validation
+
+Construction throws on duplicate workspace IDs, skills or sources owned
+by multiple workspaces, and empty or whitespace-padded registry identifiers.
+Workspace IDs remain stable strings, not UUIDs. Skill and source identifiers
+are separate namespaces. An invalid built-in catalog fails closed to an
+empty snapshot; it cannot route any request. Custom snapshots are trusted
+deployment inputs, not runtime or model-controlled registration.
+
 ## Routing rules
 
 1. Empty or whitespace-only identifiers are rejected.
@@ -40,11 +48,18 @@ combined with an engineering skill by accident or by injected input.
    cross-workspace attempt and is rejected with a distinct error. The
    router never reroutes the request into the owning workspace.
 6. A successful route proves only that the identifiers belong together
-   in the snapshot. It authorizes nothing.
+   in the snapshot. It authorizes nothing. Only the router constructs route
+   values; they are encodable for evidence but cannot be decoded. External
+   requests must be routed again against the trusted snapshot.
+7. Cross-workspace errors report the requested workspace and supplied
+   identifier, not the owning workspace. They still distinguish cross-workspace
+   from unknown identifiers; that limited membership signal is intentional.
+8. Request identifiers are trimmed at the edges before lookup; registry
+   identifiers must already be canonical with no edge whitespace.
 
-## Proposed catalogs
+## Approved organizational catalogs
 
-These catalogs are PROPOSED pending owner approval.
+These definitions establish membership only; they confer no authority.
 
 ### Engineering
 
@@ -93,7 +108,11 @@ Automated tests live in
 and cover registry lookup, positive routing for each workspace,
 unknown workspace, skill, and source rejection, cross-workspace skill
 and source rejection, empty identifiers, and the identifiers-only
-shape of the workspace types.
+shape of the workspace types. `WorkspaceHardeningTests.swift` additionally
+covers duplicate definitions, ambiguous ownership, malformed registry
+identifiers, empty snapshots, route decoding restrictions, reduced error
+metadata, and 200 concurrent valid/invalid routing requests. This verifies
+router behavior only, not production execution or side effects.
 
 Run before merge, from the package directory:
 
@@ -107,3 +126,6 @@ cd CARINAApprovalBoundary && swift test --parallel
 - Cross-workspace routing of any kind.
 - Runtime registration of workspaces, skills, or sources.
 - Any change to `ActionControlPlane` behavior.
+- Mandatory production router invocation, trusted session binding, and
+  workspace-scoped durable replay/recovery; these require a separately
+  approved WS-002 design.

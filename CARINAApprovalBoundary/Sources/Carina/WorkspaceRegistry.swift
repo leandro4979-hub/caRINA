@@ -42,15 +42,62 @@ public struct WorkspaceDefinition: Codable, Sendable, Equatable {
 ///
 /// Lookup is workspace-ID specific. Unknown identifiers resolve to `nil`
 /// so callers fail closed instead of falling back to another workspace.
+public enum WorkspaceRegistryError: Error, Sendable, Equatable {
+    case invalidIdentifier
+    case duplicateWorkspaceID
+    case duplicateSkillID
+    case duplicateSourceID
+}
+
 public struct WorkspaceRegistrySnapshot: Sendable {
     public let id: String
     private let definitions: [WorkspaceID: WorkspaceDefinition]
 
-    public init(id: String, definitions: [WorkspaceDefinition]) {
+    /// Only trusted, reviewed definitions may be supplied by a deployment.
+    /// Invalid or ambiguous catalogs never produce a usable snapshot.
+    public init(id: String, definitions: [WorkspaceDefinition]) throws {
+        guard Self.isCanonical(id) else {
+            throw WorkspaceRegistryError.invalidIdentifier
+        }
+        var indexed: [WorkspaceID: WorkspaceDefinition] = [:]
+        var skills = Set<String>()
+        var sources = Set<String>()
+        for definition in definitions {
+            guard Self.isCanonical(definition.id.rawValue),
+                  definition.skillIDs.allSatisfy(Self.isCanonical),
+                  definition.sourceIDs.allSatisfy(Self.isCanonical) else {
+                throw WorkspaceRegistryError.invalidIdentifier
+            }
+            guard indexed[definition.id] == nil else {
+                throw WorkspaceRegistryError.duplicateWorkspaceID
+            }
+            guard skills.isDisjoint(with: definition.skillIDs) else {
+                throw WorkspaceRegistryError.duplicateSkillID
+            }
+            guard sources.isDisjoint(with: definition.sourceIDs) else {
+                throw WorkspaceRegistryError.duplicateSourceID
+            }
+            indexed[definition.id] = definition
+            skills.formUnion(definition.skillIDs)
+            sources.formUnion(definition.sourceIDs)
+        }
         self.id = id
-        self.definitions = Dictionary(
-            uniqueKeysWithValues: definitions.map { ($0.id, $0) }
-        )
+        self.definitions = indexed
+    }
+
+    private static func isCanonical(_ value: String) -> Bool {
+        !value.isEmpty && value == value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The built-in catalog must not trap or silently select another workspace
+    /// if a future source change introduces invalid definitions.
+    fileprivate static var denyAll: Self {
+        Self(id: "", indexed: [:])
+    }
+
+    private init(id: String, indexed: [WorkspaceID: WorkspaceDefinition]) {
+        self.id = id
+        self.definitions = indexed
     }
 
     public var allWorkspaces: [WorkspaceDefinition] {
@@ -84,9 +131,8 @@ public struct WorkspaceRegistrySnapshot: Sendable {
 
 /// The v1 workspace catalog.
 ///
-/// The skill and source catalogs below are PROPOSED first-cut values
-/// pending owner approval. No approved architecture document defining
-/// these catalogs exists in the repository yet. See
+/// The skill and source catalogs below are owner-approved organizational
+/// definitions only. They grant no source access or execution authority. See
 /// `docs/WORKSPACE_ROUTING_SPEC.md`.
 public enum WorkspaceCatalog {
     public static let snapshotID = "carina-workspaces-v1"
@@ -135,7 +181,7 @@ public enum WorkspaceCatalog {
 
     public static let all: [WorkspaceDefinition] = [engineering, apple, personal]
 
-    public static var snapshot: WorkspaceRegistrySnapshot {
-        WorkspaceRegistrySnapshot(id: snapshotID, definitions: all)
-    }
+    public static let snapshot: WorkspaceRegistrySnapshot =
+        (try? WorkspaceRegistrySnapshot(id: snapshotID, definitions: all))
+        ?? .denyAll
 }
