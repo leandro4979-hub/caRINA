@@ -198,3 +198,19 @@ consume permissions. Prompt quality remains unverified until independently
 audited real fixtures and a measured model adapter exist. Human review must
 protect the gate itself; preserve existing branch requirements when enabling
 it. See `AGENT_EVALS.md` for the activation contract and known limits.
+
+## CARINA workspace registry and route integrity (WS-001)
+
+Workspace catalogs are organizational membership definitions, not permission
+or source-access grants. Only reviewed deployment definitions may construct
+the trusted registry; reject duplicate workspace IDs, ambiguous skill/source
+ownership and invalid identifiers before routing. Invalid built-in catalogs
+fail closed to an empty snapshot. Reject unknown or cross-workspace requests
+without fallback. Cross-workspace errors must not name the owning workspace.
+
+Only the router constructs route values. Encoded routes are evidence, not
+authorization artifacts, and cannot be decoded as validated routes. Revalidate
+external requests against the trusted snapshot. A route cannot override
+capability policy, approval, replay protection, idempotency, or verification.
+Do not claim runtime enforcement or session isolation from router unit tests;
+mandatory integration and persistent session binding are separately scoped.
