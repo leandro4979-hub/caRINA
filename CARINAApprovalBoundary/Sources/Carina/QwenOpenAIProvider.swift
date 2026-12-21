@@ -12,7 +12,7 @@ public struct QwenOpenAIProvider: Sendable {
     private let modelName: String
     private let baseURL: URL
 
-    public init(modelName: String = "qwen3.5:4b", baseURL: URL = OllamaConfig.baseURL, session: URLSession? = nil) {
+    public init(modelName: String = "qwen3:8b", baseURL: URL = OllamaConfig.baseURL, session: URLSession? = nil) {
         self.modelName = modelName
         self.baseURL = baseURL
         self.transport = OllamaTransport(copying: session)
