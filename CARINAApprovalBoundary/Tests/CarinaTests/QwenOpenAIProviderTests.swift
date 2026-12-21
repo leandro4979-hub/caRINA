@@ -30,7 +30,7 @@ final class QwenOpenAIProviderTests: XCTestCase {
         QwenMockProtocol.handler = { [self] req, proto in
             paths.append(req.url!.path)
             if req.url!.path == "/api/tags" {
-                respond(req, proto, #"{"models":[{"name":"qwen3:8b"}]}"#)
+                respond(req, proto, #"{"models":[{"name":"qwen3.5:4b"}]}"#)
             } else {
                 XCTAssertEqual(req.url!.host, "127.0.0.1")
                 XCTAssertEqual(req.url!.port, 11434)
@@ -51,7 +51,7 @@ final class QwenOpenAIProviderTests: XCTestCase {
                 } else { data = Data() }
                 let json = try! XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
                 XCTAssertEqual(json["reasoning_effort"] as? String, "none")
-                XCTAssertEqual(json["model"] as? String, "qwen3:8b")
+                XCTAssertEqual(json["model"] as? String, "qwen3.5:4b")
                 XCTAssertEqual(json["stream"] as? Bool, false)
                 XCTAssertNil(json["tools"], "Model adapter must never offer tools")
                 respond(req, proto, #"{"choices":[{"message":{"content":"LISTO"}}]}"#)
@@ -65,7 +65,7 @@ final class QwenOpenAIProviderTests: XCTestCase {
     private func checkResponseSize(payloadSize: Int, shouldPass: Bool) async throws {
         QwenMockProtocol.handler = { [self] req, proto in
             if req.url!.path == "/api/tags" {
-                respond(req, proto, #"{"models":[{"name":"qwen3:8b"}]}"#)
+                respond(req, proto, #"{"models":[{"name":"qwen3.5:4b"}]}"#)
                 return
             }
             // JSON response with exact byte size, sent as small chunks and no Content-Length.
@@ -113,7 +113,7 @@ final class QwenOpenAIProviderTests: XCTestCase {
         }
         QwenMockProtocol.handler = { [self] req, proto in
             if req.url?.path == "/api/tags" {
-                respond(req, proto, #"{"models":[{"name":"qwen3:8b"}]}"#)
+                respond(req, proto, #"{"models":[{"name":"qwen3.5:4b"}]}"#)
                 return
             }
             let response = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil,
